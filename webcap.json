@@ -1,0 +1,59 @@
+{
+    // 保存先フォルダ
+    //   - 環境変数 (%USERPROFILE% など) が使えます
+    //   - {MyPictures} {Desktop} {MyDocuments} など Windows の特殊フォルダ名を { } で囲んで使えます
+    //   - 相対パスは webcap.exe のあるフォルダが基準になります
+    "saveDirectory": "{MyPictures}\\webcap",
+
+    // ファイル名 (拡張子は自動付与)
+    //   {host}  : URL のホスト名 (例: www.example.com)
+    //   {size}  : 下の widths のキー (例: S / M / L)
+    //   {width} : ページ幅 (例: 480)
+    //   それ以外の { } の中は日時の書式 (yyyy MM dd HH mm ss fff)
+    // 同名ファイルがある場合は末尾に _1, _2 ... が付きます
+    "fileNameFormat": "{host}_{yyyyMMdd_HHmmss}_{size}",
+
+    // キャプチャーするページ幅 (CSS ピクセル)。キー名は自由、書いた順にキャプチャーします
+    "widths": {
+        "S": 480,
+        "M": 768,
+        "L": 1280
+    },
+
+    // ページ全体 (縦スクロール分すべて) を撮る。false なら viewportHeight の高さだけ撮る
+    "fullPage": true,
+
+    // ブラウザ画面の高さ (CSS ピクセル)。100vh の要素の高さなどに影響します
+    "viewportHeight": 900,
+
+    // fullPage 時の最大の高さ (CSS ピクセル)。これを超える部分は切り捨てます
+    "maxHeight": 30000,
+
+    // 拡大率。2 にすると高解像度 (Retina 相当) の画像になります
+    "deviceScaleFactor": 1,
+
+    // 画像形式: "png" / "jpeg"
+    "imageFormat": "png",
+
+    // imageFormat が "jpeg" のときの画質 (1-100)
+    "jpegQuality": 90,
+
+    // 遅延読み込み (lazy load) の画像などを読み込ませるため、撮影前にページ末尾までスクロールする
+    "scrollForLazyLoad": true,
+
+    // 読み込み完了後、撮影までに待つ時間 (ミリ秒)。アニメーションが落ち着くのを待ちます
+    "waitAfterLoadMs": 1000,
+
+    // ページ読み込みのタイムアウト (秒)。超えた場合はその時点の状態で撮影します
+    "timeoutSeconds": 30,
+
+    // 配色: "light" (ライト) / "dark" (ダーク) / "auto" (Windows の設定に従う)
+    // ダークモード対応のサイトで、どちらの見た目で撮るかを決めます
+    "colorScheme": "light",
+
+    // ユーザーエージェントを変更する場合に指定 (空なら Edge の既定値)
+    "userAgent": "",
+
+    // キャプチャー後に保存先フォルダをエクスプローラーで開く
+    "openFolderAfterCapture": false
+}
