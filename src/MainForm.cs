@@ -12,6 +12,7 @@ internal sealed class MainForm : Form
     private readonly List<KeyValuePair<string, int>> _autoSizes;
 
     private readonly TextBox _urlBox = new() { Dock = DockStyle.Fill, Margin = new Padding(3, 4, 3, 3) };
+    private readonly Button _showButton = new() { Text = "表示", AutoSize = true, Margin = new Padding(3, 2, 3, 2) };
     private readonly Button _captureButton = new() { Text = "キャプチャー", AutoSize = true, Margin = new Padding(3, 2, 3, 2) };
     private readonly FlowLayoutPanel _sizePanel = new() { AutoSize = true, Dock = DockStyle.Fill, WrapContents = true, Margin = new Padding(0) };
     private readonly List<(CheckBox Box, KeyValuePair<string, int> Size)> _sizeBoxes = [];
@@ -41,13 +42,18 @@ internal sealed class MainForm : Form
         MinimumSize = new Size(560, 360);
         StartPosition = FormStartPosition.CenterScreen;
 
+        Icon = LoadAppIcon();
+
         var top = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 3, Padding = new Padding(6, 6, 6, 2) };
         top.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         top.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         top.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        var buttons = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0), Anchor = AnchorStyles.Right };
+        buttons.Controls.Add(_showButton);
+        buttons.Controls.Add(_captureButton);
         top.Controls.Add(new Label { Text = "URL", AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(3, 6, 3, 3) }, 0, 0);
         top.Controls.Add(_urlBox, 1, 0);
-        top.Controls.Add(_captureButton, 2, 0);
+        top.Controls.Add(buttons, 2, 0);
         top.Controls.Add(new Label { Text = "サイズ", AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(3, 6, 3, 3) }, 0, 1);
         top.Controls.Add(_sizePanel, 1, 1);
         top.Controls.Add(_folderLink, 2, 1);
@@ -73,11 +79,12 @@ internal sealed class MainForm : Form
         Controls.Add(top);
         Controls.Add(statusStrip);
 
-        AcceptButton = _captureButton;
+        AcceptButton = _showButton; // Enter キーはページ表示のみ (撮影はキャプチャーボタンで)
+        _showButton.Click += (_, _) => OnShowClick();
         _captureButton.Click += async (_, _) => await OnCaptureClickAsync();
         _folderLink.LinkClicked += (_, _) => OpenFolder(null);
         _urlBox.Text = autoUrls?.FirstOrDefault()?.AbsoluteUri ?? "";
-        SetStatus("URL を入力して「キャプチャー」を押してください (Enter キーでも開始できます)");
+        SetStatus("URL を入力して「表示」(Enter) でページを開き、必要ならログインなどを済ませてから「キャプチャー」を押してください");
     }
 
     protected override async void OnShown(EventArgs e)
@@ -130,10 +137,52 @@ internal sealed class MainForm : Form
             core.Settings.UserAgent = _config.UserAgent;
         core.Profile.PreferredColorScheme = _config.PreferredColorScheme;
         core.IsMuted = true;
-        core.NewWindowRequested += (_, e) => e.Handled = true; // ポップアップは開かない
+        core.NewWindowRequested += (_, e) =>
+        {
+            // 別ウィンドウは開かない。操作中 (撮影中以外) は同じ画面で開く
+            e.Handled = true;
+            if (_cts == null && _autoUrls == null) core.Navigate(e.Uri);
+        };
+        // 表示中のページ (ログイン後の遷移やリンク移動を含む) の URL を入力欄に反映し、キャプチャー対象にする
+        core.SourceChanged += (_, _) =>
+        {
+            if (_cts != null || _autoUrls != null) return;
+            string src = core.Source;
+            if (src.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+                src.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
+                src.StartsWith("file:", StringComparison.OrdinalIgnoreCase))
+                _urlBox.Text = src;
+        };
         core.ScriptDialogOpening += (_, e) => e.Accept();
 
         _capturer = new PageCapturer(core, _config);
+    }
+
+    private void OnShowClick()
+    {
+        if (_cts != null || _webView.CoreWebView2 == null) return;
+        if (!TryParseUrl(_urlBox.Text, out Uri? url))
+        {
+            MessageBox.Show(this, "URL が正しくありません。\n例: https://www.example.com/", "webcap", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            _urlBox.Focus();
+            return;
+        }
+        _urlBox.Text = url.AbsoluteUri;
+        try
+        {
+            _webView.CoreWebView2.Navigate(url.AbsoluteUri);
+            SetStatus("表示中のページを撮影するには「キャプチャー」を押してください");
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"ページを開けませんでした。\n\n{ex.Message}", "webcap", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+    }
+
+    private static Icon? LoadAppIcon()
+    {
+        using Stream? s = typeof(MainForm).Assembly.GetManifestResourceStream("webcap.ico");
+        return s == null ? null : new Icon(s);
     }
 
     private async Task OnCaptureClickAsync()
@@ -258,6 +307,7 @@ internal sealed class MainForm : Form
     {
         _captureButton.Text = busy ? "中止" : "キャプチャー";
         _urlBox.ReadOnly = busy;
+        _showButton.Enabled = !busy;
         foreach (var (box, _) in _sizeBoxes) box.Enabled = !busy;
         UseWaitCursor = false;
     }

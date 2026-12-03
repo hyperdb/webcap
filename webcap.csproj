@@ -9,6 +9,7 @@
     <AssemblyName>webcap</AssemblyName>
     <RootNamespace>Webcap</RootNamespace>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationIcon>webcap.ico</ApplicationIcon>
     <!-- 発行設定: .NET 11 デスクトップランタイム依存の単一 exe (sccap と同じ構成) -->
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
@@ -29,6 +30,8 @@
     <!-- 設定ファイル: exe と同じ場所へコピー。無い場合は埋め込みの既定値から再生成 -->
     <None Update="webcap.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <EmbeddedResource Include="webcap.json" LogicalName="webcap.default.json" />
+    <!-- ウィンドウ (タイトルバー・タスクバー) 用アイコン。exe のアイコンは ApplicationIcon で設定 -->
+    <EmbeddedResource Include="webcap.ico" LogicalName="webcap.ico" />
   </ItemGroup>
 
 </Project>
